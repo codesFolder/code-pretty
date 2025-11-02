@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Code Prettifier</title>
+<style>
+:root{--bg:#fcfcf9;--surface:#fffffe;--text:#13343b;--muted:#626c71;--pri:#21808d;--priH:#1d7480;--border:rgba(94,82,64,.2)}
+@media (prefers-color-scheme: dark){
+:root{--bg:#1f2121;--surface:#262828;--text:#f5f5f5;--muted:rgba(167,169,169,.7);--pri:#32b8c6;--priH:#2da6b2;--border:rgba(119,124,124,.3)}
+}
+*{box-sizing:border-box}
+body{margin:0;padding:20px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text)}
+.container{max-width:1100px;margin:0 auto}
+h1{margin:0 0 8px;font-size:24px;font-weight:600}
+.subtitle{margin:0 0 24px;color:var(--muted);font-size:14px}
+.controls{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+select{padding:8px 12px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text)}
+.btn{padding:10px 16px;border:0;border-radius:8px;font-weight:500;cursor:pointer}
+.btn-primary{background:var(--pri);color:#fff}
+.btn-primary:hover{background:var(--priH)}
+.btn-secondary{background:rgba(33,128,141,.12);color:var(--pri);border:1px solid var(--border)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+textarea{width:100%;min-height:280px;padding:12px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;line-height:1.6}
+.panel{display:flex;justify-content:space-between;align-items:center;margin:6px 0}
+.status{margin-top:14px;padding:12px;border-radius:8px;display:none}
+.status.loading{display:block;background:rgba(33,128,141,.1);color:var(--pri);border:1px solid var(--pri)}
+.status.success{display:block;background:rgba(33,128,141,.15);color:var(--pri);border:1px solid var(--pri)}
+.status.error{display:block;background:rgba(192,21,47,.15);color:#c0152f;border:1px solid #c0152f}
+.details{margin-top:10px;padding:10px;border:1px dashed var(--border);border-radius:8px;font-size:13px;display:none}
+.details.show{display:block}
+@media(max-width:900px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>Code Prettifier</h1>
+  <p class="subtitle">Format JSON, HTML, CSS, XML. Copy or save the result.</p>
+
+  <div class="controls">
+    <select id="language">
+      <option value="json">JSON</option>
+      <option value="html">HTML</option>
+      <option value="css">CSS</option>
+      <option value="xml">XML</option>
+    </select>
+    <button class="btn btn-primary" onclick="prettifyCode()">🎨 Prettify</button>
+    <button class="btn btn-secondary" onclick="resetToOriginal()">↩️ Reset to Original</button>
+    <button class="btn btn-secondary" onclick="copyOutput()">📋 Copy</button>
+    <button class="btn btn-secondary" onclick="saveAsFile()">💾 Save</button>
+  </div>
+
+  <div class="grid">
+    <div>
+      <div class="panel"><strong>Input</strong></div>
+      <textarea id="inputCode" placeholder="Paste your code here..."></textarea>
+    </div>
+    <div>
+      <div class="panel"><strong>Output</strong></div>
+      <textarea id="outputCode" placeholder="Prettified code will appear here..."></textarea>
+    </div>
+  </div>
+
+  <div id="status" class="status"></div>
+  <div id="tips" class="details"></div>
+</div>
+
+<script>
+let originalCode = '';
+let lastStatusType = '';
+
+function setStatus(type, msg, tips='') {
+  const s = document.getElementById('status');
+  s.className = 'status ' + type;
+  s.textContent = msg;
+  s.style.display = 'block';
+  lastStatusType = type;
+
+  const t = document.getElementById('tips');
+  if (type === 'error' && tips) {
+    t.className = 'details show';
+    t.innerHTML = tips;
+  } else {
+    t.className = 'details';
+    t.innerHTML = '';
+  }
+}
+
+async function prettifyCode() {
+  const input = document.getElementById('inputCode').value;
+  const lang = document.getElementById('language').value;
+
+  if (!input.trim()) {
+    setStatus('error', '❌ Please paste some code first.');
+    return;
+  }
+  if (!originalCode) originalCode = input;
+
+  setStatus('loading', '⏳ Prettifying...');
+  try {
+    const res = await fetch('/api/prettify', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ code: input, language: lang })
+    });
+
+    let payload;
+    try { payload = await res.json(); } catch { payload = {}; }
+
+    if (!res.ok || !payload.success) {
+      const errMsg = (payload && (payload.error || payload.message)) || 'Failed to prettify.';
+      const tip = buildTips(lang, input);
+      setStatus('error', '❌ ' + errMsg, tip);
+      return;
+    }
+
+    document.getElementById('outputCode').value = payload.prettified || '';
+    setStatus('success', '✅ Prettified ' + lang.toUpperCase() + ' successfully.');
+  } catch (e) {
+    const tip = buildTips(lang, input);
+    setStatus('error', '❌ Network or server error.', tip);
+  }
+}
+
+function resetToOriginal() {
+  if (!originalCode) { setStatus('error','❌ Nothing to reset. Paste input first.'); return; }
+  document.getElementById('inputCode').value = originalCode;
+  document.getElementById('outputCode').value = '';
+  setStatus('success', '✅ Reset to original.');
+}
+
+function copyOutput() {
+  const out = document.getElementById('outputCode').value;
+  if (!out) { setStatus('error','❌ No output to copy.'); return; }
+  navigator.clipboard.writeText(out).then(()=>setStatus('success','✅ Copied to clipboard.'))
+  .catch(()=>setStatus('error','❌ Clipboard permission denied.'));
+}
+
+function saveAsFile() {
+  const out = document.getElementById('outputCode').value;
+  const lang = document.getElementById('language').value;
+  if (!out) { setStatus('error','❌ No output to save.'); return; }
+  const ext = {json:'json',html:'html',css:'css',xml:'xml'}[lang] || 'txt';
+  const blob = new Blob([out], {type:'text/plain'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = 'prettified.'+ext;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+  setStatus('success', '✅ Saved as prettified.'+ext);
+}
+
+function buildTips(lang, input) {
+  if (lang === 'xml') {
+    return `
+    <div><strong>XML tips:</strong></div>
+    <ul style="margin:6px 0 0 18px">
+      <li>Ensure the document is well-formed: one root element, properly nested tags.</li>
+      <li>Escape special characters: &amp; → &amp;amp;, < → &amp;lt;, > → &amp;gt;, " → &amp;quot;, ' → &amp;apos;.</li>
+      <li>Prefer self-closing empty tags like &lt;selector/&gt; not &lt;selector /&gt;.</li>
+      <li>Avoid leading zeros in functional tokens inside text like nth-of-type(02); use nth-of-type(2).</li>
+      <li>Remove BOM or stray control characters and ensure valid encoding (UTF‑8).</li>
+    </ul>`;
+  }
+  if (lang === 'json') {
+    return `<div><strong>JSON tips:</strong> Use double quotes for keys/strings, no trailing commas.</div>`;
+  }
+  if (lang === 'html') {
+    return `<div><strong>HTML tips:</strong> Close tags properly and avoid stray &amp; without entities.</div>`;
+  }
+  if (lang === 'css') {
+    return `<div><strong>CSS tips:</strong> Match braces {}, end declarations with semicolons.</div>`;
+  }
+  return '';
+}
+
+// Load a nested XML example for quick test
+document.getElementById('language').addEventListener('change', e=>{
+  if (e.target.value==='xml' && !document.getElementById('inputCode').value.trim()) {
+    document.getElementById('inputCode').value =
+      '<?xml version="1.0" encoding="UTF-8"?><catalog><book id="b1"><title>XML &amp; You</title><authors><author>Alice</author><author>Bob</author></authors></book></catalog>';
+  }
+});
+</script>
+</body>
+</html>
