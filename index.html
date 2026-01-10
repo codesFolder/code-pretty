@@ -419,40 +419,36 @@
     let isDiffMode = false;
     let debounceTimer;
 
-    const extMap = { 'js': 'javascript', 'py': 'python', 'json': 'json', 'html': 'html', 'css': 'css', 'xml': 'xml', 'sql': 'sql', 'yaml': 'yaml' };
+    // Extension Mapping
+    const extMap = { 'js': 'javascript', 'ts': 'javascript', 'py': 'python', 'json': 'json', 'html': 'html', 'css': 'css', 'xml': 'xml', 'sql': 'sql', 'yaml': 'yaml' };
     const mimeTypes = { 'json': 'application/json', 'javascript': 'javascript', 'python': 'python', 'html': 'htmlmixed', 'css': 'css', 'xml': 'xml', 'sql': 'text/x-sql', 'yaml': 'yaml' };
 
-    // --- INITIALIZATION ---
     window.onload = function () {
+      // Editor Init
       editorIn = CodeMirror.fromTextArea(document.getElementById("codeIn"), { mode: "application/json", theme: "dracula", lineNumbers: true, lineWrapping: true });
       editorOut = CodeMirror.fromTextArea(document.getElementById("codeOut"), { mode: "application/json", theme: "dracula", lineNumbers: true, lineWrapping: true, readOnly: true });
 
+      // Live Preview
       editorIn.on("change", () => {
         document.getElementById('inputSize').innerText = (editorIn.getValue().length / 1024).toFixed(2) + ' KB';
         if (document.getElementById('liveToggle').checked) { clearTimeout(debounceTimer); debounceTimer = setTimeout(prettify, 800); }
       });
 
-      // Drag & Drop for "File Processor"
+      // Drag & Drop
       const dz = document.getElementById('dropZone');
       dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.classList.add('dragover'); });
       dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
       dz.addEventListener('drop', (e) => { e.preventDefault(); dz.classList.remove('dragover'); handleFileSelect(e.dataTransfer.files); });
     };
 
-    // --- TAB LOGIC ---
     function switchTab(mode) {
       document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
       document.querySelectorAll('.main-view').forEach(v => v.classList.remove('active'));
-
-      // Activate clicked
       document.querySelector(`.tab[onclick="switchTab('${mode}')"]`).classList.add('active');
       document.getElementById(mode === 'editor' ? 'editorView' : 'uploadView').classList.add('active');
-
-      // Toggle relevant controls
       document.getElementById('editorControls').style.display = mode === 'editor' ? 'flex' : 'none';
     }
 
-    // --- EDITOR LOGIC ---
     function updateMode(reset) {
       const lang = document.getElementById('languageSelect').value;
       const mode = mimeTypes[lang];
@@ -471,6 +467,17 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ code, language: document.getElementById('languageSelect').value, action: document.getElementById('converterSelect').value })
         });
+
+        const contentType = res.headers.get("content-type");
+        if (!res.ok) {
+          if (contentType && contentType.includes("application/json")) {
+            const err = await res.json();
+            throw new Error(err.error || "Server Error");
+          } else {
+            throw new Error(`Server Error (${res.status})`);
+          }
+        }
+
         const data = await res.json();
         if (!data.success) throw new Error(data.error);
 
@@ -480,28 +487,19 @@
       } catch (e) { setStatus('error', e.message); }
     }
 
-    // --- UPLOAD LOGIC ---
     function handleFileSelect(files) {
       if (!files.length) return;
       currentFile = files[0];
-
-      // Auto-detect lang
       const ext = currentFile.name.split('.').pop().toLowerCase();
       if (extMap[ext]) document.getElementById('languageSelect').value = extMap[ext];
 
-      // Update UI
       document.getElementById('fileName').innerText = currentFile.name;
       document.getElementById('fileSize').innerText = '(' + (currentFile.size / 1024 / 1024).toFixed(2) + ' MB)';
       document.getElementById('fileInfo').style.display = 'block';
       document.getElementById('processBtn').style.display = 'block';
-
-      // If user is in Editor tab but drops a HUGE file, switch them automatically
-      if (currentFile.size > 1024 * 1024 && document.getElementById('editorView').classList.contains('active')) {
-        alert("File is large. Switching to File Processor mode for better performance.");
-        switchTab('upload');
-      }
     }
 
+    // --- FIXED UPLOAD FUNCTION ---
     async function uploadAndProcess() {
       if (!currentFile) return;
       setStatus('processing', 'Uploading & Processing...');
@@ -513,12 +511,21 @@
 
       try {
         const res = await fetch('/api/upload', { method: 'POST', body: formData });
+
+        // CRASH PREVENTION: Check content type before parsing JSON
         if (!res.ok) {
-          const err = await res.json();
-          throw new Error(err.error || "Server Error");
+          const contentType = res.headers.get("content-type");
+          if (contentType && contentType.includes("application/json")) {
+            const err = await res.json();
+            throw new Error(err.error);
+          } else {
+            // If server returns HTML (404/500), read it as text to avoid "Unexpected token" crash
+            const text = await res.text();
+            console.error("Server HTML Error:", text);
+            throw new Error(`Server Error ${res.status}: Check vercel.json configuration.`);
+          }
         }
 
-        // Trigger Download
         const blob = await res.blob();
         const url = window.URL.createObjectURL(blob);
         const a = document.createElement('a');
@@ -527,16 +534,16 @@
         document.body.appendChild(a); a.click(); a.remove();
 
         setStatus('success', 'File downloaded!');
-      } catch (e) { setStatus('error', e.message); }
+      } catch (e) {
+        setStatus('error', e.message);
+      }
     }
 
-    // --- UTILS ---
     function setStatus(type, msg) {
       const bar = document.getElementById('statusBar');
       const txt = document.getElementById('statusMsg');
       bar.className = 'status-bar ' + (type === 'processing' ? 'idle' : type);
       txt.textContent = (type === 'processing' ? '⏳ ' : type === 'error' ? '❌ ' : '✅ ') + msg;
-      if (type !== 'processing') setTimeout(() => bar.className = 'status-bar idle', 5000);
     }
 
     function toggleDiff() {
