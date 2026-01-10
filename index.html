@@ -9,7 +9,6 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/dracula.min.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/merge/merge.min.css">
-
   <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
 
   <style>
@@ -18,7 +17,7 @@
       --header: #252526;
       --border: #333;
       --accent: #007acc;
-      --text: #cccccc;
+      --text: #ccc;
       --success: #4ec9b0;
       --error: #f44747;
     }
@@ -35,10 +34,11 @@
       flex-direction: column;
       background: var(--bg);
       color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-family: -apple-system, system-ui, sans-serif;
       overflow: hidden;
     }
 
+    /* HEADER & TABS */
     header {
       height: 50px;
       background: var(--header);
@@ -53,26 +53,62 @@
       font-weight: 700;
       font-size: 18px;
       color: #fff;
+      margin-right: 20px;
       display: flex;
       align-items: center;
       gap: 8px;
     }
 
+    .tab-container {
+      display: flex;
+      gap: 4px;
+      height: 100%;
+      align-items: flex-end;
+    }
+
+    .tab {
+      padding: 8px 16px;
+      cursor: pointer;
+      border-radius: 4px 4px 0 0;
+      background: transparent;
+      color: #888;
+      font-size: 13px;
+      font-weight: 500;
+      transition: 0.2s;
+      border: 1px solid transparent;
+      border-bottom: none;
+    }
+
+    .tab:hover {
+      color: #fff;
+      background: #2d2d2d;
+    }
+
+    .tab.active {
+      background: var(--bg);
+      color: #fff;
+      border-color: var(--border);
+      height: 34px;
+      margin-bottom: -1px;
+      border-bottom: 1px solid var(--bg);
+    }
+
     .controls {
       display: flex;
-      gap: 12px;
+      gap: 10px;
       align-items: center;
     }
 
+    /* INPUT ELEMENTS */
     select,
     button {
-      height: 32px;
+      height: 30px;
       background: #3c3c3c;
       color: #fff;
       border: 1px solid var(--border);
       border-radius: 4px;
-      padding: 0 12px;
-      font-size: 13px;
+      padding: 0 10px;
+      font-size: 12px;
       cursor: pointer;
       outline: none;
     }
@@ -90,18 +126,18 @@
       background: #0062a3;
     }
 
+    /* TOGGLE SWITCH */
     .toggle-wrapper {
       display: flex;
       align-items: center;
-      gap: 8px;
-      font-size: 13px;
+      gap: 6px;
+      font-size: 12px;
       cursor: pointer;
-      user-select: none;
     }
 
     .toggle-switch {
-      width: 36px;
-      height: 18px;
+      width: 32px;
+      height: 16px;
       background: #3c3c3c;
       border-radius: 10px;
       position: relative;
@@ -113,29 +149,42 @@
       position: absolute;
       top: 2px;
       left: 2px;
-      width: 14px;
-      height: 14px;
+      width: 12px;
+      height: 12px;
       background: #fff;
       border-radius: 50%;
       transition: 0.3s;
     }
 
-    input[type="checkbox"]:checked+.toggle-switch {
+    input:checked+.toggle-switch {
       background: var(--success);
     }
 
-    input[type="checkbox"]:checked+.toggle-switch::after {
-      transform: translateX(18px);
+    input:checked+.toggle-switch::after {
+      transform: translateX(16px);
     }
 
-    .editor-container {
+    /* MAIN VIEWS */
+    .main-view {
+      display: none;
       flex: 1;
+      width: 100%;
+      height: calc(100vh - 80px);
+    }
+
+    .main-view.active {
       display: grid;
+    }
+
+    /* Editor uses Grid */
+
+    /* EDITOR VIEW */
+    #editorView {
       grid-template-columns: 1fr 1fr;
       position: relative;
     }
 
-    .editor-container.diff-mode {
+    #editorView.diff-mode {
       grid-template-columns: 1fr;
     }
 
@@ -146,32 +195,90 @@
       min-width: 0;
     }
 
-    .pane:last-child {
-      border-right: none;
-    }
-
     .pane-header {
-      height: 30px;
+      height: 32px;
       background: #2d2d2d;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 0 10px;
-      font-size: 12px;
+      padding: 0 12px;
+      font-size: 11px;
       text-transform: uppercase;
-      letter-spacing: 0.5px;
       color: #888;
       border-bottom: 1px solid var(--border);
     }
 
     .CodeMirror {
       height: 100% !important;
-      font-family: 'Fira Code', Consolas, monospace;
-      font-size: 14px;
+      font-family: 'Fira Code', monospace;
+      font-size: 13px;
       line-height: 1.5;
       background: var(--bg);
     }
 
+    /* UPLOAD VIEW (NEW) */
+    #uploadView {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: #181818;
+    }
+
+    #uploadView.active {
+      display: flex;
+    }
+
+    .upload-card {
+      width: 500px;
+      padding: 40px;
+      background: #252526;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      text-align: center;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+    }
+
+    .drop-zone {
+      border: 2px dashed #444;
+      border-radius: 6px;
+      padding: 40px 20px;
+      margin: 20px 0;
+      transition: 0.3s;
+      cursor: pointer;
+    }
+
+    .drop-zone:hover,
+    .drop-zone.dragover {
+      border-color: var(--accent);
+      background: #2a2d2e;
+    }
+
+    .drop-zone i {
+      font-size: 48px;
+      color: var(--accent);
+      margin-bottom: 10px;
+      display: block;
+    }
+
+    .file-info {
+      margin-top: 15px;
+      font-size: 14px;
+      color: var(--success);
+      display: none;
+    }
+
+    .note {
+      margin-top: 20px;
+      font-size: 12px;
+      color: #666;
+      line-height: 1.5;
+      background: rgba(255, 255, 0, 0.05);
+      padding: 10px;
+      border-radius: 4px;
+    }
+
+    /* STATUS BAR */
     .status-bar {
       height: 28px;
       background: var(--accent);
@@ -181,10 +288,10 @@
       padding: 0 12px;
       font-size: 12px;
       justify-content: space-between;
-    }
-
-    .status-bar.error {
-      background: var(--error);
+      position: fixed;
+      bottom: 0;
+      width: 100%;
+      z-index: 10;
     }
 
     .status-bar.idle {
@@ -192,21 +299,8 @@
       color: #888;
     }
 
-    #fileInput {
-      display: none;
-    }
-
-    @media (max-width: 768px) {
-      .editor-container {
-        grid-template-columns: 1fr;
-        grid-template-rows: 1fr 1fr;
-      }
-
-      header {
-        flex-wrap: wrap;
-        height: auto;
-        padding: 10px;
-      }
+    .status-bar.error {
+      background: var(--error);
     }
   </style>
 </head>
@@ -214,8 +308,15 @@
 <body>
 
   <header>
-    <div class="logo"><i class="ri-code-s-slash-line"></i> CodePretty</div>
-    <div class="controls">
+    <div style="display:flex; height:100%; align-items: center;">
+      <div class="logo"><i class="ri-code-s-slash-line"></i> CodePretty</div>
+      <div class="tab-container">
+        <div class="tab active" onclick="switchTab('editor')">Editor</div>
+        <div class="tab" onclick="switchTab('upload')">File Processor</div>
+      </div>
+    </div>
+
+    <div class="controls" id="headerControls">
       <select id="languageSelect" onchange="updateMode(true)">
         <option value="json">JSON</option>
         <option value="python">Python</option>
@@ -236,20 +337,19 @@
         <option value="yaml2json">YAML → JSON</option>
       </select>
 
-      <label class="toggle-wrapper" title="Auto-run when typing">
-        <input type="checkbox" id="liveToggle" hidden checked>
-        <div class="toggle-switch"></div>
-        <span>Live</span>
-      </label>
-
-      <button onclick="prettify()" class="btn-primary"><i class="ri-play-fill"></i> Run</button>
-      <button onclick="toggleDiff()" id="diffBtn"><i class="ri-git-repository-private-line"></i> Diff</button>
-      <button onclick="document.getElementById('fileInput').click()"><i class="ri-upload-cloud-2-line"></i></button>
-      <input type="file" id="fileInput" onchange="handleFileUpload(this)">
+      <div id="editorControls" style="display:flex; gap:10px; align-items:center;">
+        <label class="toggle-wrapper" title="Auto-run">
+          <input type="checkbox" id="liveToggle" hidden checked>
+          <div class="toggle-switch"></div>
+          <span>Live</span>
+        </label>
+        <button onclick="prettify()" class="btn-primary"><i class="ri-play-fill"></i> Run</button>
+        <button onclick="toggleDiff()" id="diffBtn">Diff</button>
+      </div>
     </div>
   </header>
 
-  <div class="editor-container" id="editorContainer">
+  <div class="main-view active editor-container" id="editorView">
     <div class="pane" id="inputPane">
       <div class="pane-header"><span>Input</span> <span id="inputSize">0 B</span></div>
       <textarea id="codeIn"></textarea>
@@ -258,8 +358,8 @@
       <div class="pane-header">
         <span>Output</span>
         <div style="display:flex; gap:10px">
-          <i class="ri-file-download-line" style="cursor:pointer" onclick="downloadOutput()" title="Download"></i>
           <i class="ri-file-copy-line" style="cursor:pointer" onclick="copyOutput()" title="Copy"></i>
+          <i class="ri-download-line" style="cursor:pointer" onclick="downloadOutput()" title="Download"></i>
         </div>
       </div>
       <textarea id="codeOut"></textarea>
@@ -267,9 +367,39 @@
     <div id="diffView" style="display:none; height:100%"></div>
   </div>
 
+  <div class="main-view" id="uploadView">
+    <div class="upload-card">
+      <h2>Batch File Processor</h2>
+      <p style="color:#888; font-size:13px; margin-bottom:20px;">Upload, process, and download. No browser rendering.
+      </p>
+
+      <div class="drop-zone" id="dropZone" onclick="document.getElementById('hiddenFileInput').click()">
+        <i class="ri-upload-cloud-2-line"></i>
+        <span>Drag & Drop or Click to Upload</span>
+        <input type="file" id="hiddenFileInput" hidden onchange="handleFileSelect(this.files)">
+      </div>
+
+      <div class="file-info" id="fileInfo">
+        <i class="ri-file-text-line"></i> <span id="fileName">data.json</span>
+        <span style="color:#666; font-size:12px" id="fileSize">(2.4 MB)</span>
+      </div>
+
+      <button id="processBtn" class="btn-primary" style="margin-top:20px; width:100%; height:40px; display:none;"
+        onclick="uploadAndProcess()">
+        <i class="ri-play-fill"></i> Process & Download
+      </button>
+
+      <div class="note">
+        <i class="ri-information-line"></i>
+        <strong>Performance Note:</strong> Use this tab for large files (>1MB).
+        The file is streamed directly to the server and back, preventing your browser from freezing.
+      </div>
+    </div>
+  </div>
+
   <footer id="statusBar" class="status-bar idle">
     <span id="statusMsg">Ready</span>
-    <span id="serverStatus">API: v2.1</span>
+    <span id="serverStatus">API: v3.0</span>
   </footer>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
@@ -285,168 +415,153 @@
 
   <script>
     let editorIn, editorOut, diffEditor;
+    let currentFile = null;
     let isDiffMode = false;
     let debounceTimer;
 
-    const mimeTypes = {
-      'json': 'application/json', 'javascript': 'javascript', 'python': 'python',
-      'html': 'htmlmixed', 'css': 'css', 'xml': 'xml', 'sql': 'text/x-sql', 'yaml': 'yaml'
-    };
+    const extMap = { 'js': 'javascript', 'py': 'python', 'json': 'json', 'html': 'html', 'css': 'css', 'xml': 'xml', 'sql': 'sql', 'yaml': 'yaml' };
+    const mimeTypes = { 'json': 'application/json', 'javascript': 'javascript', 'python': 'python', 'html': 'htmlmixed', 'css': 'css', 'xml': 'xml', 'sql': 'text/x-sql', 'yaml': 'yaml' };
 
-    // Extension Mapping for Auto-Detect
-    const extMap = {
-      'js': 'javascript', 'ts': 'javascript', 'jsx': 'javascript',
-      'py': 'python',
-      'json': 'json',
-      'html': 'html', 'htm': 'html',
-      'css': 'css', 'scss': 'css',
-      'xml': 'xml', 'svg': 'xml',
-      'sql': 'sql',
-      'yaml': 'yaml', 'yml': 'yaml'
-    };
-
+    // --- INITIALIZATION ---
     window.onload = function () {
-      editorIn = CodeMirror.fromTextArea(document.getElementById("codeIn"), {
-        mode: "application/json", theme: "dracula", lineNumbers: true, lineWrapping: true
-      });
-      editorOut = CodeMirror.fromTextArea(document.getElementById("codeOut"), {
-        mode: "application/json", theme: "dracula", lineNumbers: true, lineWrapping: true, readOnly: true
-      });
+      editorIn = CodeMirror.fromTextArea(document.getElementById("codeIn"), { mode: "application/json", theme: "dracula", lineNumbers: true, lineWrapping: true });
+      editorOut = CodeMirror.fromTextArea(document.getElementById("codeOut"), { mode: "application/json", theme: "dracula", lineNumbers: true, lineWrapping: true, readOnly: true });
 
       editorIn.on("change", () => {
-        updateSize();
-        if (document.getElementById('liveToggle').checked) {
-          clearTimeout(debounceTimer);
-          debounceTimer = setTimeout(prettify, 800);
-        }
+        document.getElementById('inputSize').innerText = (editorIn.getValue().length / 1024).toFixed(2) + ' KB';
+        if (document.getElementById('liveToggle').checked) { clearTimeout(debounceTimer); debounceTimer = setTimeout(prettify, 800); }
       });
+
+      // Drag & Drop for "File Processor"
+      const dz = document.getElementById('dropZone');
+      dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.classList.add('dragover'); });
+      dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
+      dz.addEventListener('drop', (e) => { e.preventDefault(); dz.classList.remove('dragover'); handleFileSelect(e.dataTransfer.files); });
     };
 
-    function updateMode(resetAction = false) {
-      const lang = document.getElementById('languageSelect').value;
-      const mode = mimeTypes[lang] || 'text/plain';
-      editorIn.setOption("mode", mode);
-      editorOut.setOption("mode", mode);
+    // --- TAB LOGIC ---
+    function switchTab(mode) {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.main-view').forEach(v => v.classList.remove('active'));
 
-      // FIX: Reset converter to 'format' when language changes 
-      // to prevent "Invalid JSON" errors on JS/Python code
-      if (resetAction) {
-        document.getElementById('converterSelect').value = 'format';
-      }
+      // Activate clicked
+      document.querySelector(`.tab[onclick="switchTab('${mode}')"]`).classList.add('active');
+      document.getElementById(mode === 'editor' ? 'editorView' : 'uploadView').classList.add('active');
+
+      // Toggle relevant controls
+      document.getElementById('editorControls').style.display = mode === 'editor' ? 'flex' : 'none';
     }
 
-    // NEW: File Auto-Detect
-    function handleFileUpload(input) {
-      if (!input.files.length) return;
-      const file = input.files[0];
-
-      // 1. Detect Extension
-      const ext = file.name.split('.').pop().toLowerCase();
-      if (extMap[ext]) {
-        document.getElementById('languageSelect').value = extMap[ext];
-        updateMode(true); // Set mode and reset converter
-      }
-
-      // 2. Handle Large Files
-      if (file.size > 1024 * 1024) {
-        if (confirm("File is large (>1MB). Upload and process directly?")) {
-          uploadAndProcessFile(file);
-        }
-        return;
-      }
-
-      // 3. Read File
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        editorIn.setValue(e.target.result);
-        setStatus('success', `Loaded ${file.name}`);
-        prettify();
-      };
-      reader.readAsText(file);
+    // --- EDITOR LOGIC ---
+    function updateMode(reset) {
+      const lang = document.getElementById('languageSelect').value;
+      const mode = mimeTypes[lang];
+      if (editorIn) { editorIn.setOption("mode", mode); editorOut.setOption("mode", mode); }
+      if (reset) document.getElementById('converterSelect').value = 'format';
     }
 
     async function prettify() {
       const code = editorIn.getValue();
       if (!code.trim()) return;
-
       setStatus('processing', 'Processing...');
-      const lang = document.getElementById('languageSelect').value;
-      const action = document.getElementById('converterSelect').value;
 
       try {
         const res = await fetch('/api/process', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ code, language: lang, action })
+          body: JSON.stringify({ code, language: document.getElementById('languageSelect').value, action: document.getElementById('converterSelect').value })
         });
-
         const data = await res.json();
         if (!data.success) throw new Error(data.error);
 
         editorOut.setValue(data.result);
-        if (isDiffMode) initDiffView();
-        setStatus('success', `Done in ${data.time}s`);
-      } catch (e) {
-        setStatus('error', e.message);
+        if (isDiffMode) initDiff();
+        setStatus('success', `Done (${data.time}s)`);
+      } catch (e) { setStatus('error', e.message); }
+    }
+
+    // --- UPLOAD LOGIC ---
+    function handleFileSelect(files) {
+      if (!files.length) return;
+      currentFile = files[0];
+
+      // Auto-detect lang
+      const ext = currentFile.name.split('.').pop().toLowerCase();
+      if (extMap[ext]) document.getElementById('languageSelect').value = extMap[ext];
+
+      // Update UI
+      document.getElementById('fileName').innerText = currentFile.name;
+      document.getElementById('fileSize').innerText = '(' + (currentFile.size / 1024 / 1024).toFixed(2) + ' MB)';
+      document.getElementById('fileInfo').style.display = 'block';
+      document.getElementById('processBtn').style.display = 'block';
+
+      // If user is in Editor tab but drops a HUGE file, switch them automatically
+      if (currentFile.size > 1024 * 1024 && document.getElementById('editorView').classList.contains('active')) {
+        alert("File is large. Switching to File Processor mode for better performance.");
+        switchTab('upload');
       }
     }
 
-    async function uploadAndProcessFile(file) {
-      setStatus('processing', 'Uploading...');
+    async function uploadAndProcess() {
+      if (!currentFile) return;
+      setStatus('processing', 'Uploading & Processing...');
+
       const formData = new FormData();
-      formData.append('file', file);
+      formData.append('file', currentFile);
       formData.append('language', document.getElementById('languageSelect').value);
       formData.append('action', document.getElementById('converterSelect').value);
 
       try {
         const res = await fetch('/api/upload', { method: 'POST', body: formData });
-        if (!res.ok) throw new Error("Processing failed");
+        if (!res.ok) {
+          const err = await res.json();
+          throw new Error(err.error || "Server Error");
+        }
+
+        // Trigger Download
         const blob = await res.blob();
         const url = window.URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = "prettified_" + file.name;
+        a.download = `processed_${currentFile.name}`;
         document.body.appendChild(a); a.click(); a.remove();
-        setStatus('success', 'Downloaded successfully.');
+
+        setStatus('success', 'File downloaded!');
       } catch (e) { setStatus('error', e.message); }
     }
 
+    // --- UTILS ---
     function setStatus(type, msg) {
       const bar = document.getElementById('statusBar');
       const txt = document.getElementById('statusMsg');
       bar.className = 'status-bar ' + (type === 'processing' ? 'idle' : type);
       txt.textContent = (type === 'processing' ? '⏳ ' : type === 'error' ? '❌ ' : '✅ ') + msg;
+      if (type !== 'processing') setTimeout(() => bar.className = 'status-bar idle', 5000);
     }
 
     function toggleDiff() {
       isDiffMode = !isDiffMode;
-      document.getElementById('editorContainer').classList.toggle('diff-mode', isDiffMode);
+      const view = document.getElementById('editorView');
+      view.classList.toggle('diff-mode', isDiffMode);
       document.getElementById('inputPane').style.display = isDiffMode ? 'none' : 'flex';
       document.getElementById('outputPane').style.display = isDiffMode ? 'none' : 'flex';
-      const diffDiv = document.getElementById('diffView');
-      diffDiv.style.display = isDiffMode ? 'block' : 'none';
-      if (isDiffMode) initDiffView();
-      else diffDiv.innerHTML = '';
+      document.getElementById('diffView').style.display = isDiffMode ? 'block' : 'none';
+      if (isDiffMode) initDiff();
     }
 
-    function initDiffView() {
-      const target = document.getElementById('diffView');
-      target.innerHTML = '';
-      diffEditor = CodeMirror.MergeView(target, {
+    function initDiff() {
+      document.getElementById('diffView').innerHTML = '';
+      diffEditor = CodeMirror.MergeView(document.getElementById('diffView'), {
         value: editorIn.getValue(), orig: editorOut.getValue(),
-        lineNumbers: true, mode: editorIn.getOption("mode"),
-        theme: "dracula", highlightDifferences: true, connect: "align"
+        lineNumbers: true, mode: editorIn.getOption("mode"), theme: "dracula", highlightDifferences: true
       });
     }
 
-    function updateSize() { document.getElementById('inputSize').innerText = (editorIn.getValue().length / 1024).toFixed(2) + ' KB'; }
-    function copyOutput() { navigator.clipboard.writeText(editorOut.getValue()); setStatus('success', 'Copied!'); }
+    function copyOutput() { navigator.clipboard.writeText(editorOut.getValue()); setStatus('success', 'Copied'); }
     function downloadOutput() {
       const blob = new Blob([editorOut.getValue()], { type: "text/plain" });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = "output." + document.getElementById('languageSelect').value;
-      document.body.appendChild(a); a.click(); a.remove();
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+      a.download = "output.txt"; document.body.appendChild(a); a.click(); a.remove();
     }
   </script>
 </body>

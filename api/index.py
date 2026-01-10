@@ -12,43 +12,30 @@ from bs4 import BeautifulSoup
 from lxml import etree
 
 app = Flask(__name__)
+# Increase max upload to 16MB (Vercel standard limit for Pro, Hobby might be lower but this is safe)
 app.config['MAX_CONTENT_LENGTH'] = 16 * 1024 * 1024 
 
 def process_code(code, lang, action):
     try:
-        # SAFETY CHECK: If action is a specific converter, ensure the language matches.
-        # This prevents the "Invalid JSON" error when a user selects JS but leaves action on "json2xml".
-        if action in ['json2xml', 'json2yaml'] and lang != 'json':
-            action = 'format' # Fallback to just formatting
-        
-        if action in ['xml2json'] and lang != 'xml':
-            action = 'format'
-        
-        if action in ['yaml2json'] and lang != 'yaml':
-            action = 'format'
+        # Fallback for mismatched actions
+        if action in ['json2xml', 'json2yaml'] and lang != 'json': action = 'format'
+        if action == 'xml2json' and lang != 'xml': action = 'format'
+        if action == 'yaml2json' and lang != 'yaml': action = 'format'
 
-        # 1. CONVERTERS
+        # --- CONVERTERS ---
         if action == 'json2xml':
-            obj = json.loads(code)
-            return xmltodict.unparse({'root': obj}, pretty=True), None
-        
+            return xmltodict.unparse({'root': json.loads(code)}, pretty=True), None
         elif action == 'xml2json':
-            obj = xmltodict.parse(code)
-            return json.dumps(obj, indent=2), None
-            
+            return json.dumps(xmltodict.parse(code), indent=2), None
         elif action == 'json2yaml':
-            obj = json.loads(code)
-            return yaml.dump(obj, sort_keys=False), None
-            
+            return yaml.dump(json.loads(code), sort_keys=False), None
         elif action == 'yaml2json':
-            obj = yaml.safe_load(code)
-            return json.dumps(obj, indent=2), None
+            return json.dumps(yaml.safe_load(code), indent=2), None
 
-        # 2. FORMATTERS
+        # --- FORMATTERS ---
         if lang == 'json':
             obj = json.loads(code)
-            if action == 'minify':
-                return json.dumps(obj, separators=(',', ':')), None
+            if action == 'minify': return json.dumps(obj, separators=(',', ':')), None
             return json.dumps(obj, indent=4), None
 
         elif lang == 'javascript':
@@ -79,13 +66,10 @@ def process_code(code, lang, action):
             return sqlparse.format(code, reindent=True, keyword_case='upper'), None
             
         elif lang == 'yaml':
-            obj = yaml.safe_load(code)
-            return yaml.dump(obj, sort_keys=False), None
+            return yaml.dump(yaml.safe_load(code), sort_keys=False), None
 
         return code, "Language not supported."
 
-    except json.JSONDecodeError as e:
-        return None, f"Invalid JSON: {e.msg} at line {e.lineno}"
     except Exception as e:
         return None, f"Error: {str(e)}"
 
@@ -99,12 +83,28 @@ def handle_process():
 
 @app.route('/api/upload', methods=['POST'])
 def handle_upload():
-    if 'file' not in request.files: return jsonify({'success': False, 'error': 'No file'})
-    file = request.files['file']
-    result, error = process_code(file.read().decode('utf-8'), request.form.get('language'), request.form.get('action'))
-    if error: return jsonify({'success': False, 'error': error})
-    
-    mem_file = io.BytesIO()
-    mem_file.write(result.encode('utf-8'))
-    mem_file.seek(0)
-    return send_file(mem_file, as_attachment=True, download_name=f"prettified_{file.filename}", mimetype='text/plain')
+    try:
+        if 'file' not in request.files: return jsonify({'success': False, 'error': 'No file part'})
+        file = request.files['file']
+        if file.filename == '': return jsonify({'success': False, 'error': 'No selected file'})
+        
+        # Read content (in memory)
+        content = file.read().decode('utf-8')
+        
+        # Process
+        result, error = process_code(content, request.form.get('language'), request.form.get('action'))
+        if error: return jsonify({'success': False, 'error': error})
+        
+        # Prepare Download Stream
+        mem_file = io.BytesIO()
+        mem_file.write(result.encode('utf-8'))
+        mem_file.seek(0)
+        
+        return send_file(
+            mem_file, 
+            as_attachment=True, 
+            download_name=f"processed_{file.filename}", 
+            mimetype='text/plain'
+        )
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)})
