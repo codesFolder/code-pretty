@@ -15,54 +15,44 @@
   <style>
     :root {
       --bg: #1e1e1e;
-      --sidebar: #252526;
-      --border: #333333;
+      --header: #252526;
+      --border: #333;
       --accent: #007acc;
-      /* VS Code Blue */
       --text: #cccccc;
-      --text-header: #eeeeee;
-      --btn-hover: #2d2d2d;
+      --success: #4ec9b0;
+      --error: #f44747;
     }
 
-    /* 1. LAYOUT RESET - FIXES HEIGHT ISSUES */
     * {
       box-sizing: border-box;
     }
 
-    body,
-    html {
+    body {
       margin: 0;
       padding: 0;
       height: 100vh;
-      overflow: hidden;
-      background: var(--bg);
-      color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-    }
-
-    /* Flex Column to fill screen */
-    body {
       display: flex;
       flex-direction: column;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overflow: hidden;
     }
 
-    /* 2. HEADER - COMPACT TOOLBAR */
     header {
-      height: 45px;
-      background: var(--sidebar);
+      height: 50px;
+      background: var(--header);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 0 15px;
+      padding: 0 16px;
       border-bottom: 1px solid var(--border);
-      user-select: none;
     }
 
     .logo {
-      font-weight: 600;
-      font-size: 16px;
-      color: var(--accent);
-      letter-spacing: 0.5px;
+      font-weight: 700;
+      font-size: 18px;
+      color: #fff;
       display: flex;
       align-items: center;
       gap: 8px;
@@ -70,60 +60,52 @@
 
     .controls {
       display: flex;
-      gap: 8px;
+      gap: 12px;
       align-items: center;
     }
 
-    /* Inputs & Buttons */
     select,
     button {
-      height: 28px;
+      height: 32px;
       background: #3c3c3c;
       color: #fff;
-      border: 1px solid transparent;
-      border-radius: 2px;
-      padding: 0 10px;
-      font-size: 12px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0 12px;
+      font-size: 13px;
       cursor: pointer;
       outline: none;
     }
 
     button:hover {
-      background: #505050;
-    }
-
-    select:focus,
-    button:focus {
-      border-color: var(--accent);
+      background: #4a4a4a;
     }
 
     .btn-primary {
       background: var(--accent);
-      color: white;
-      font-weight: 500;
+      border-color: var(--accent);
     }
 
     .btn-primary:hover {
       background: #0062a3;
     }
 
-    /* Toggle Switch */
     .toggle-wrapper {
       display: flex;
       align-items: center;
       gap: 8px;
-      font-size: 12px;
+      font-size: 13px;
       cursor: pointer;
-      margin-right: 10px;
+      user-select: none;
     }
 
     .toggle-switch {
-      width: 32px;
-      height: 16px;
+      width: 36px;
+      height: 18px;
       background: #3c3c3c;
       border-radius: 10px;
       position: relative;
-      transition: 0.2s;
+      transition: 0.3s;
     }
 
     .toggle-switch::after {
@@ -131,36 +113,33 @@
       position: absolute;
       top: 2px;
       left: 2px;
-      width: 12px;
-      height: 12px;
+      width: 14px;
+      height: 14px;
       background: #fff;
       border-radius: 50%;
-      transition: 0.2s;
+      transition: 0.3s;
     }
 
-    input:checked+.toggle-switch {
-      background: var(--accent);
+    input[type="checkbox"]:checked+.toggle-switch {
+      background: var(--success);
     }
 
-    input:checked+.toggle-switch::after {
-      transform: translateX(16px);
+    input[type="checkbox"]:checked+.toggle-switch::after {
+      transform: translateX(18px);
     }
 
-    /* 3. MAIN EDITOR AREA - THE IMPORTANT FIX */
     .editor-container {
       flex: 1;
-      /* Takes ALL remaining height */
-      display: flex;
-      overflow: hidden;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
       position: relative;
     }
 
     .editor-container.diff-mode {
-      display: block;
+      grid-template-columns: 1fr;
     }
 
     .pane {
-      flex: 1;
       display: flex;
       flex-direction: column;
       border-right: 1px solid var(--border);
@@ -171,58 +150,63 @@
       border-right: none;
     }
 
-    /* Pane Header (Like a file tab) */
     .pane-header {
-      height: 35px;
-      background: var(--bg);
+      height: 30px;
+      background: #2d2d2d;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 0 15px;
-      font-size: 11px;
+      padding: 0 10px;
+      font-size: 12px;
       text-transform: uppercase;
-      letter-spacing: 1px;
+      letter-spacing: 0.5px;
       color: #888;
       border-bottom: 1px solid var(--border);
     }
 
-    /* Force CodeMirror to fill the pane */
     .CodeMirror {
       height: 100% !important;
-      font-family: 'Consolas', 'Monaco', monospace;
+      font-family: 'Fira Code', Consolas, monospace;
       font-size: 14px;
       line-height: 1.5;
-    }
-
-    .CodeMirror-gutters {
       background: var(--bg);
-      border-right: 1px solid var(--border);
     }
 
-    /* 4. STATUS BAR */
     .status-bar {
-      height: 22px;
+      height: 28px;
       background: var(--accent);
-      font-size: 11px;
+      color: white;
       display: flex;
       align-items: center;
-      padding: 0 10px;
+      padding: 0 12px;
+      font-size: 12px;
       justify-content: space-between;
-      color: white;
-    }
-
-    .status-bar.idle {
-      background: var(--sidebar);
-      color: #888;
     }
 
     .status-bar.error {
-      background: #d63030;
+      background: var(--error);
     }
 
-    /* Hidden bits */
+    .status-bar.idle {
+      background: var(--header);
+      color: #888;
+    }
+
     #fileInput {
       display: none;
+    }
+
+    @media (max-width: 768px) {
+      .editor-container {
+        grid-template-columns: 1fr;
+        grid-template-rows: 1fr 1fr;
+      }
+
+      header {
+        flex-wrap: wrap;
+        height: auto;
+        padding: 10px;
+      }
     }
   </style>
 </head>
@@ -231,9 +215,8 @@
 
   <header>
     <div class="logo"><i class="ri-code-s-slash-line"></i> CodePretty</div>
-
     <div class="controls">
-      <select id="languageSelect" onchange="updateMode()">
+      <select id="languageSelect" onchange="updateMode(true)">
         <option value="json">JSON</option>
         <option value="python">Python</option>
         <option value="javascript">JavaScript</option>
@@ -253,48 +236,40 @@
         <option value="yaml2json">YAML → JSON</option>
       </select>
 
-      <label class="toggle-wrapper">
+      <label class="toggle-wrapper" title="Auto-run when typing">
         <input type="checkbox" id="liveToggle" hidden checked>
         <div class="toggle-switch"></div>
         <span>Live</span>
       </label>
 
-      <button onclick="prettify()" id="runBtn" class="btn-primary"><i class="ri-play-fill"></i> Run</button>
-      <button onclick="toggleDiff()" id="diffBtn" title="Compare"><i class="ri-git-repository-private-line"></i>
-        Diff</button>
-      <button onclick="document.getElementById('fileInput').click()" title="Upload File"><i
-          class="ri-upload-cloud-2-line"></i></button>
+      <button onclick="prettify()" class="btn-primary"><i class="ri-play-fill"></i> Run</button>
+      <button onclick="toggleDiff()" id="diffBtn"><i class="ri-git-repository-private-line"></i> Diff</button>
+      <button onclick="document.getElementById('fileInput').click()"><i class="ri-upload-cloud-2-line"></i></button>
       <input type="file" id="fileInput" onchange="handleFileUpload(this)">
     </div>
   </header>
 
   <div class="editor-container" id="editorContainer">
     <div class="pane" id="inputPane">
-      <div class="pane-header">
-        <span>Input</span>
-        <span id="inputSize">0 B</span>
-      </div>
+      <div class="pane-header"><span>Input</span> <span id="inputSize">0 B</span></div>
       <textarea id="codeIn"></textarea>
     </div>
-
     <div class="pane" id="outputPane">
       <div class="pane-header">
         <span>Output</span>
         <div style="display:flex; gap:10px">
-          <span id="outputTime" style="display:none">0ms</span>
           <i class="ri-file-download-line" style="cursor:pointer" onclick="downloadOutput()" title="Download"></i>
           <i class="ri-file-copy-line" style="cursor:pointer" onclick="copyOutput()" title="Copy"></i>
         </div>
       </div>
       <textarea id="codeOut"></textarea>
     </div>
-
     <div id="diffView" style="display:none; height:100%"></div>
   </div>
 
   <footer id="statusBar" class="status-bar idle">
     <span id="statusMsg">Ready</span>
-    <span id="serverStatus">API: v2.0</span>
+    <span id="serverStatus">API: v2.1</span>
   </footer>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
@@ -309,62 +284,85 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/merge/merge.min.js"></script>
 
   <script>
-    // --- 1. INITIALIZATION ---
     let editorIn, editorOut, diffEditor;
     let isDiffMode = false;
     let debounceTimer;
 
     const mimeTypes = {
-      'json': 'application/json',
-      'javascript': 'javascript',
-      'python': 'python',
-      'html': 'htmlmixed',
-      'css': 'css',
-      'xml': 'xml',
-      'sql': 'text/x-sql',
-      'yaml': 'yaml'
+      'json': 'application/json', 'javascript': 'javascript', 'python': 'python',
+      'html': 'htmlmixed', 'css': 'css', 'xml': 'xml', 'sql': 'text/x-sql', 'yaml': 'yaml'
+    };
+
+    // Extension Mapping for Auto-Detect
+    const extMap = {
+      'js': 'javascript', 'ts': 'javascript', 'jsx': 'javascript',
+      'py': 'python',
+      'json': 'json',
+      'html': 'html', 'htm': 'html',
+      'css': 'css', 'scss': 'css',
+      'xml': 'xml', 'svg': 'xml',
+      'sql': 'sql',
+      'yaml': 'yaml', 'yml': 'yaml'
     };
 
     window.onload = function () {
-      // Init Input Editor
       editorIn = CodeMirror.fromTextArea(document.getElementById("codeIn"), {
-        mode: "application/json",
-        theme: "dracula",
-        lineNumbers: true,
-        lineWrapping: true,
-        autoCloseBrackets: true
+        mode: "application/json", theme: "dracula", lineNumbers: true, lineWrapping: true
       });
-
-      // Init Output Editor (Read Only)
       editorOut = CodeMirror.fromTextArea(document.getElementById("codeOut"), {
-        mode: "application/json",
-        theme: "dracula",
-        lineNumbers: true,
-        lineWrapping: true,
-        readOnly: true
+        mode: "application/json", theme: "dracula", lineNumbers: true, lineWrapping: true, readOnly: true
       });
 
-      // Live Preview Listener
       editorIn.on("change", () => {
         updateSize();
         if (document.getElementById('liveToggle').checked) {
           clearTimeout(debounceTimer);
-          debounceTimer = setTimeout(prettify, 800); // 800ms delay
+          debounceTimer = setTimeout(prettify, 800);
         }
       });
     };
 
-    // --- 2. CORE LOGIC ---
-    function updateMode() {
+    function updateMode(resetAction = false) {
       const lang = document.getElementById('languageSelect').value;
       const mode = mimeTypes[lang] || 'text/plain';
       editorIn.setOption("mode", mode);
       editorOut.setOption("mode", mode);
 
-      // Show/Hide relevant converters
-      const conv = document.getElementById('converterSelect');
-      const jsonOpts = ['json2xml', 'json2yaml'];
-      // (Simplified logic: In production, dynamically hide options based on lang)
+      // FIX: Reset converter to 'format' when language changes 
+      // to prevent "Invalid JSON" errors on JS/Python code
+      if (resetAction) {
+        document.getElementById('converterSelect').value = 'format';
+      }
+    }
+
+    // NEW: File Auto-Detect
+    function handleFileUpload(input) {
+      if (!input.files.length) return;
+      const file = input.files[0];
+
+      // 1. Detect Extension
+      const ext = file.name.split('.').pop().toLowerCase();
+      if (extMap[ext]) {
+        document.getElementById('languageSelect').value = extMap[ext];
+        updateMode(true); // Set mode and reset converter
+      }
+
+      // 2. Handle Large Files
+      if (file.size > 1024 * 1024) {
+        if (confirm("File is large (>1MB). Upload and process directly?")) {
+          uploadAndProcessFile(file);
+        }
+        return;
+      }
+
+      // 3. Read File
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        editorIn.setValue(e.target.result);
+        setStatus('success', `Loaded ${file.name}`);
+        prettify();
+      };
+      reader.readAsText(file);
     }
 
     async function prettify() {
@@ -376,67 +374,25 @@
       const action = document.getElementById('converterSelect').value;
 
       try {
-        const formData = new FormData();
-        // If code is huge, we should theoretically treat it as blob, 
-        // but for text editor content, stringify is fine.
-
         const res = await fetch('/api/process', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            code: code,
-            language: lang,
-            action: action
-          })
+          body: JSON.stringify({ code, language: lang, action })
         });
 
         const data = await res.json();
+        if (!data.success) throw new Error(data.error);
 
-        if (!data.success) {
-          throw new Error(data.error);
-        }
-
-        // Update Output
         editorOut.setValue(data.result);
-
-        // If Diff Mode is active, update it
         if (isDiffMode) initDiffView();
-
         setStatus('success', `Done in ${data.time}s`);
-
-        // Show tips if available
-        if (data.tips) console.log(data.tips);
-
       } catch (e) {
         setStatus('error', e.message);
-        // Highlight error line if possible (requires parsing error msg)
       }
-    }
-
-    // --- 3. FILE UPLOAD (Large Files) ---
-    function handleFileUpload(input) {
-      if (!input.files.length) return;
-      const file = input.files[0];
-
-      // 1MB Limit for Browser Editor
-      if (file.size > 1024 * 1024) {
-        if (confirm("File is large (>1MB). Process and download directly?")) {
-          uploadAndProcessFile(file);
-        }
-        return;
-      }
-
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        editorIn.setValue(e.target.result);
-        setStatus('success', 'File loaded. Prettifying...');
-        prettify(); // Auto run
-      };
-      reader.readAsText(file);
     }
 
     async function uploadAndProcessFile(file) {
-      setStatus('processing', 'Uploading & Processing File...');
+      setStatus('processing', 'Uploading...');
       const formData = new FormData();
       formData.append('file', file);
       formData.append('language', document.getElementById('languageSelect').value);
@@ -445,93 +401,54 @@
       try {
         const res = await fetch('/api/upload', { method: 'POST', body: formData });
         if (!res.ok) throw new Error("Processing failed");
-
-        // Trigger Download
         const blob = await res.blob();
         const url = window.URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
         a.download = "prettified_" + file.name;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setStatus('success', 'File downloaded successfully.');
-      } catch (e) {
-        setStatus('error', e.message);
-      }
+        document.body.appendChild(a); a.click(); a.remove();
+        setStatus('success', 'Downloaded successfully.');
+      } catch (e) { setStatus('error', e.message); }
     }
 
-    // --- 4. UTILITIES ---
     function setStatus(type, msg) {
       const bar = document.getElementById('statusBar');
       const txt = document.getElementById('statusMsg');
       bar.className = 'status-bar ' + (type === 'processing' ? 'idle' : type);
       txt.textContent = (type === 'processing' ? '⏳ ' : type === 'error' ? '❌ ' : '✅ ') + msg;
-
-      // Reset to idle after 5s if success/error
-      if (type !== 'processing') {
-        setTimeout(() => { bar.className = 'status-bar idle'; txt.textContent = 'Ready'; }, 5000);
-      }
     }
 
     function toggleDiff() {
       isDiffMode = !isDiffMode;
-      const container = document.getElementById('editorContainer');
-      const paneIn = document.getElementById('inputPane');
-      const paneOut = document.getElementById('outputPane');
+      document.getElementById('editorContainer').classList.toggle('diff-mode', isDiffMode);
+      document.getElementById('inputPane').style.display = isDiffMode ? 'none' : 'flex';
+      document.getElementById('outputPane').style.display = isDiffMode ? 'none' : 'flex';
       const diffDiv = document.getElementById('diffView');
-
-      if (isDiffMode) {
-        container.classList.add('diff-mode');
-        paneIn.style.display = 'none';
-        paneOut.style.display = 'none';
-        diffDiv.style.display = 'block';
-        initDiffView();
-      } else {
-        container.classList.remove('diff-mode');
-        paneIn.style.display = 'flex';
-        paneOut.style.display = 'flex';
-        diffDiv.style.display = 'none';
-        diffDiv.innerHTML = ''; // Clean up
-      }
+      diffDiv.style.display = isDiffMode ? 'block' : 'none';
+      if (isDiffMode) initDiffView();
+      else diffDiv.innerHTML = '';
     }
 
     function initDiffView() {
       const target = document.getElementById('diffView');
-      target.innerHTML = ''; // Clear prev
+      target.innerHTML = '';
       diffEditor = CodeMirror.MergeView(target, {
-        value: editorIn.getValue(),
-        origLeft: null,
-        orig: editorOut.getValue(),
-        lineNumbers: true,
-        mode: editorIn.getOption("mode"),
-        theme: "dracula",
-        highlightDifferences: true,
-        connect: "align",
-        collapseIdentical: false
+        value: editorIn.getValue(), orig: editorOut.getValue(),
+        lineNumbers: true, mode: editorIn.getOption("mode"),
+        theme: "dracula", highlightDifferences: true, connect: "align"
       });
     }
 
-    function updateSize() {
-      const len = editorIn.getValue().length;
-      document.getElementById('inputSize').innerText = (len / 1024).toFixed(2) + ' KB';
-    }
-
-    function copyOutput() {
-      navigator.clipboard.writeText(editorOut.getValue());
-      setStatus('success', 'Copied to clipboard');
-    }
-
+    function updateSize() { document.getElementById('inputSize').innerText = (editorIn.getValue().length / 1024).toFixed(2) + ' KB'; }
+    function copyOutput() { navigator.clipboard.writeText(editorOut.getValue()); setStatus('success', 'Copied!'); }
     function downloadOutput() {
       const blob = new Blob([editorOut.getValue()], { type: "text/plain" });
-      const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
-      a.href = url;
-      a.download = "output." + (document.getElementById('languageSelect').value === 'python' ? 'py' : document.getElementById('languageSelect').value);
+      a.href = URL.createObjectURL(blob);
+      a.download = "output." + document.getElementById('languageSelect').value;
       document.body.appendChild(a); a.click(); a.remove();
     }
   </script>
-
 </body>
 
 </html>
