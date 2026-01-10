@@ -1,184 +1,537 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Code Prettifier</title>
-<style>
-:root{--bg:#fcfcf9;--surface:#fffffe;--text:#13343b;--muted:#626c71;--pri:#21808d;--priH:#1d7480;--border:rgba(94,82,64,.2)}
-@media (prefers-color-scheme: dark){
-:root{--bg:#1f2121;--surface:#262828;--text:#f5f5f5;--muted:rgba(167,169,169,.7);--pri:#32b8c6;--priH:#2da6b2;--border:rgba(119,124,124,.3)}
-}
-*{box-sizing:border-box}
-body{margin:0;padding:20px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text)}
-.container{max-width:1100px;margin:0 auto}
-h1{margin:0 0 8px;font-size:24px;font-weight:600}
-.subtitle{margin:0 0 24px;color:var(--muted);font-size:14px}
-.controls{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
-select{padding:8px 12px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text)}
-.btn{padding:10px 16px;border:0;border-radius:8px;font-weight:500;cursor:pointer}
-.btn-primary{background:var(--pri);color:#fff}
-.btn-primary:hover{background:var(--priH)}
-.btn-secondary{background:rgba(33,128,141,.12);color:var(--pri);border:1px solid var(--border)}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-textarea{width:100%;min-height:280px;padding:12px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;line-height:1.6}
-.panel{display:flex;justify-content:space-between;align-items:center;margin:6px 0}
-.status{margin-top:14px;padding:12px;border-radius:8px;display:none}
-.status.loading{display:block;background:rgba(33,128,141,.1);color:var(--pri);border:1px solid var(--pri)}
-.status.success{display:block;background:rgba(33,128,141,.15);color:var(--pri);border:1px solid var(--pri)}
-.status.error{display:block;background:rgba(192,21,47,.15);color:#c0152f;border:1px solid #c0152f}
-.details{margin-top:10px;padding:10px;border:1px dashed var(--border);border-radius:8px;font-size:13px;display:none}
-.details.show{display:block}
-@media(max-width:900px){.grid{grid-template-columns:1fr}}
-</style>
-</head>
-<body>
-<div class="container">
-  <h1>Code Prettifier</h1>
-  <p class="subtitle">Format JSON, HTML, CSS, XML. Copy or save the result.</p>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Code Pretty | Dev Tools</title>
 
-  <div class="controls">
-    <select id="language">
-      <option value="json">JSON</option>
-      <option value="html">HTML</option>
-      <option value="css">CSS</option>
-      <option value="xml">XML</option>
-    </select>
-    <button class="btn btn-primary" onclick="prettifyCode()">🎨 Prettify</button>
-    <button class="btn btn-secondary" onclick="resetToOriginal()">↩️ Reset to Original</button>
-    <button class="btn btn-secondary" onclick="copyOutput()">📋 Copy</button>
-    <button class="btn btn-secondary" onclick="saveAsFile()">💾 Save</button>
-  </div>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/dracula.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/merge/merge.min.css">
 
-  <div class="grid">
-    <div>
-      <div class="panel"><strong>Input</strong></div>
-      <textarea id="inputCode" placeholder="Paste your code here..."></textarea>
-    </div>
-    <div>
-      <div class="panel"><strong>Output</strong></div>
-      <textarea id="outputCode" placeholder="Prettified code will appear here..."></textarea>
-    </div>
-  </div>
+  <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
 
-  <div id="status" class="status"></div>
-  <div id="tips" class="details"></div>
-</div>
-
-<script>
-let originalCode = '';
-let lastStatusType = '';
-
-function setStatus(type, msg, tips='') {
-  const s = document.getElementById('status');
-  s.className = 'status ' + type;
-  s.textContent = msg;
-  s.style.display = 'block';
-  lastStatusType = type;
-
-  const t = document.getElementById('tips');
-  if (type === 'error' && tips) {
-    t.className = 'details show';
-    t.innerHTML = tips;
-  } else {
-    t.className = 'details';
-    t.innerHTML = '';
-  }
-}
-
-async function prettifyCode() {
-  const input = document.getElementById('inputCode').value;
-  const lang = document.getElementById('language').value;
-
-  if (!input.trim()) {
-    setStatus('error', '❌ Please paste some code first.');
-    return;
-  }
-  if (!originalCode) originalCode = input;
-
-  setStatus('loading', '⏳ Prettifying...');
-  try {
-    const res = await fetch('/api/prettify', {
-      method: 'POST',
-      headers: {'Content-Type':'application/json'},
-      body: JSON.stringify({ code: input, language: lang })
-    });
-
-    let payload;
-    try { payload = await res.json(); } catch { payload = {}; }
-
-    if (!res.ok || !payload.success) {
-      const errMsg = (payload && (payload.error || payload.message)) || 'Failed to prettify.';
-      const tip = buildTips(lang, input);
-      setStatus('error', '❌ ' + errMsg, tip);
-      return;
+  <style>
+    :root {
+      --bg: #1e1e1e;
+      --sidebar: #252526;
+      --border: #333333;
+      --accent: #007acc;
+      /* VS Code Blue */
+      --text: #cccccc;
+      --text-header: #eeeeee;
+      --btn-hover: #2d2d2d;
     }
 
-    document.getElementById('outputCode').value = payload.prettified || '';
-    setStatus('success', '✅ Prettified ' + lang.toUpperCase() + ' successfully.');
-  } catch (e) {
-    const tip = buildTips(lang, input);
-    setStatus('error', '❌ Network or server error.', tip);
-  }
-}
+    /* 1. LAYOUT RESET - FIXES HEIGHT ISSUES */
+    * {
+      box-sizing: border-box;
+    }
 
-function resetToOriginal() {
-  if (!originalCode) { setStatus('error','❌ Nothing to reset. Paste input first.'); return; }
-  document.getElementById('inputCode').value = originalCode;
-  document.getElementById('outputCode').value = '';
-  setStatus('success', '✅ Reset to original.');
-}
+    body,
+    html {
+      margin: 0;
+      padding: 0;
+      height: 100vh;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
 
-function copyOutput() {
-  const out = document.getElementById('outputCode').value;
-  if (!out) { setStatus('error','❌ No output to copy.'); return; }
-  navigator.clipboard.writeText(out).then(()=>setStatus('success','✅ Copied to clipboard.'))
-  .catch(()=>setStatus('error','❌ Clipboard permission denied.'));
-}
+    /* Flex Column to fill screen */
+    body {
+      display: flex;
+      flex-direction: column;
+    }
 
-function saveAsFile() {
-  const out = document.getElementById('outputCode').value;
-  const lang = document.getElementById('language').value;
-  if (!out) { setStatus('error','❌ No output to save.'); return; }
-  const ext = {json:'json',html:'html',css:'css',xml:'xml'}[lang] || 'txt';
-  const blob = new Blob([out], {type:'text/plain'});
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a'); a.href = url; a.download = 'prettified.'+ext;
-  document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
-  setStatus('success', '✅ Saved as prettified.'+ext);
-}
+    /* 2. HEADER - COMPACT TOOLBAR */
+    header {
+      height: 45px;
+      background: var(--sidebar);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 15px;
+      border-bottom: 1px solid var(--border);
+      user-select: none;
+    }
 
-function buildTips(lang, input) {
-  if (lang === 'xml') {
-    return `
-    <div><strong>XML tips:</strong></div>
-    <ul style="margin:6px 0 0 18px">
-      <li>Ensure the document is well-formed: one root element, properly nested tags.</li>
-      <li>Escape special characters: &amp; → &amp;amp;, < → &amp;lt;, > → &amp;gt;, " → &amp;quot;, ' → &amp;apos;.</li>
-      <li>Prefer self-closing empty tags like &lt;selector/&gt; not &lt;selector /&gt;.</li>
-      <li>Avoid leading zeros in functional tokens inside text like nth-of-type(02); use nth-of-type(2).</li>
-      <li>Remove BOM or stray control characters and ensure valid encoding (UTF‑8).</li>
-    </ul>`;
-  }
-  if (lang === 'json') {
-    return `<div><strong>JSON tips:</strong> Use double quotes for keys/strings, no trailing commas.</div>`;
-  }
-  if (lang === 'html') {
-    return `<div><strong>HTML tips:</strong> Close tags properly and avoid stray &amp; without entities.</div>`;
-  }
-  if (lang === 'css') {
-    return `<div><strong>CSS tips:</strong> Match braces {}, end declarations with semicolons.</div>`;
-  }
-  return '';
-}
+    .logo {
+      font-weight: 600;
+      font-size: 16px;
+      color: var(--accent);
+      letter-spacing: 0.5px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
 
-// Load a nested XML example for quick test
-document.getElementById('language').addEventListener('change', e=>{
-  if (e.target.value==='xml' && !document.getElementById('inputCode').value.trim()) {
-    document.getElementById('inputCode').value =
-      '<?xml version="1.0" encoding="UTF-8"?><catalog><book id="b1"><title>XML &amp; You</title><authors><author>Alice</author><author>Bob</author></authors></book></catalog>';
-  }
-});
-</script>
+    .controls {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    /* Inputs & Buttons */
+    select,
+    button {
+      height: 28px;
+      background: #3c3c3c;
+      color: #fff;
+      border: 1px solid transparent;
+      border-radius: 2px;
+      padding: 0 10px;
+      font-size: 12px;
+      cursor: pointer;
+      outline: none;
+    }
+
+    button:hover {
+      background: #505050;
+    }
+
+    select:focus,
+    button:focus {
+      border-color: var(--accent);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: white;
+      font-weight: 500;
+    }
+
+    .btn-primary:hover {
+      background: #0062a3;
+    }
+
+    /* Toggle Switch */
+    .toggle-wrapper {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      cursor: pointer;
+      margin-right: 10px;
+    }
+
+    .toggle-switch {
+      width: 32px;
+      height: 16px;
+      background: #3c3c3c;
+      border-radius: 10px;
+      position: relative;
+      transition: 0.2s;
+    }
+
+    .toggle-switch::after {
+      content: '';
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 12px;
+      height: 12px;
+      background: #fff;
+      border-radius: 50%;
+      transition: 0.2s;
+    }
+
+    input:checked+.toggle-switch {
+      background: var(--accent);
+    }
+
+    input:checked+.toggle-switch::after {
+      transform: translateX(16px);
+    }
+
+    /* 3. MAIN EDITOR AREA - THE IMPORTANT FIX */
+    .editor-container {
+      flex: 1;
+      /* Takes ALL remaining height */
+      display: flex;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .editor-container.diff-mode {
+      display: block;
+    }
+
+    .pane {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      border-right: 1px solid var(--border);
+      min-width: 0;
+    }
+
+    .pane:last-child {
+      border-right: none;
+    }
+
+    /* Pane Header (Like a file tab) */
+    .pane-header {
+      height: 35px;
+      background: var(--bg);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 15px;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #888;
+      border-bottom: 1px solid var(--border);
+    }
+
+    /* Force CodeMirror to fill the pane */
+    .CodeMirror {
+      height: 100% !important;
+      font-family: 'Consolas', 'Monaco', monospace;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .CodeMirror-gutters {
+      background: var(--bg);
+      border-right: 1px solid var(--border);
+    }
+
+    /* 4. STATUS BAR */
+    .status-bar {
+      height: 22px;
+      background: var(--accent);
+      font-size: 11px;
+      display: flex;
+      align-items: center;
+      padding: 0 10px;
+      justify-content: space-between;
+      color: white;
+    }
+
+    .status-bar.idle {
+      background: var(--sidebar);
+      color: #888;
+    }
+
+    .status-bar.error {
+      background: #d63030;
+    }
+
+    /* Hidden bits */
+    #fileInput {
+      display: none;
+    }
+  </style>
+</head>
+
+<body>
+
+  <header>
+    <div class="logo"><i class="ri-code-s-slash-line"></i> CodePretty</div>
+
+    <div class="controls">
+      <select id="languageSelect" onchange="updateMode()">
+        <option value="json">JSON</option>
+        <option value="python">Python</option>
+        <option value="javascript">JavaScript</option>
+        <option value="html">HTML</option>
+        <option value="css">CSS</option>
+        <option value="xml">XML</option>
+        <option value="sql">SQL</option>
+        <option value="yaml">YAML</option>
+      </select>
+
+      <select id="converterSelect">
+        <option value="format">Format / Beautify</option>
+        <option value="minify">Minify</option>
+        <option value="json2xml">JSON → XML</option>
+        <option value="xml2json">XML → JSON</option>
+        <option value="json2yaml">JSON → YAML</option>
+        <option value="yaml2json">YAML → JSON</option>
+      </select>
+
+      <label class="toggle-wrapper">
+        <input type="checkbox" id="liveToggle" hidden checked>
+        <div class="toggle-switch"></div>
+        <span>Live</span>
+      </label>
+
+      <button onclick="prettify()" id="runBtn" class="btn-primary"><i class="ri-play-fill"></i> Run</button>
+      <button onclick="toggleDiff()" id="diffBtn" title="Compare"><i class="ri-git-repository-private-line"></i>
+        Diff</button>
+      <button onclick="document.getElementById('fileInput').click()" title="Upload File"><i
+          class="ri-upload-cloud-2-line"></i></button>
+      <input type="file" id="fileInput" onchange="handleFileUpload(this)">
+    </div>
+  </header>
+
+  <div class="editor-container" id="editorContainer">
+    <div class="pane" id="inputPane">
+      <div class="pane-header">
+        <span>Input</span>
+        <span id="inputSize">0 B</span>
+      </div>
+      <textarea id="codeIn"></textarea>
+    </div>
+
+    <div class="pane" id="outputPane">
+      <div class="pane-header">
+        <span>Output</span>
+        <div style="display:flex; gap:10px">
+          <span id="outputTime" style="display:none">0ms</span>
+          <i class="ri-file-download-line" style="cursor:pointer" onclick="downloadOutput()" title="Download"></i>
+          <i class="ri-file-copy-line" style="cursor:pointer" onclick="copyOutput()" title="Copy"></i>
+        </div>
+      </div>
+      <textarea id="codeOut"></textarea>
+    </div>
+
+    <div id="diffView" style="display:none; height:100%"></div>
+  </div>
+
+  <footer id="statusBar" class="status-bar idle">
+    <span id="statusMsg">Ready</span>
+    <span id="serverStatus">API: v2.0</span>
+  </footer>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/javascript/javascript.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/xml/xml.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/css/css.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/sql/sql.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/yaml/yaml.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/htmlmixed/htmlmixed.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/diff_match_patch/20121119/diff_match_patch.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/merge/merge.min.js"></script>
+
+  <script>
+    // --- 1. INITIALIZATION ---
+    let editorIn, editorOut, diffEditor;
+    let isDiffMode = false;
+    let debounceTimer;
+
+    const mimeTypes = {
+      'json': 'application/json',
+      'javascript': 'javascript',
+      'python': 'python',
+      'html': 'htmlmixed',
+      'css': 'css',
+      'xml': 'xml',
+      'sql': 'text/x-sql',
+      'yaml': 'yaml'
+    };
+
+    window.onload = function () {
+      // Init Input Editor
+      editorIn = CodeMirror.fromTextArea(document.getElementById("codeIn"), {
+        mode: "application/json",
+        theme: "dracula",
+        lineNumbers: true,
+        lineWrapping: true,
+        autoCloseBrackets: true
+      });
+
+      // Init Output Editor (Read Only)
+      editorOut = CodeMirror.fromTextArea(document.getElementById("codeOut"), {
+        mode: "application/json",
+        theme: "dracula",
+        lineNumbers: true,
+        lineWrapping: true,
+        readOnly: true
+      });
+
+      // Live Preview Listener
+      editorIn.on("change", () => {
+        updateSize();
+        if (document.getElementById('liveToggle').checked) {
+          clearTimeout(debounceTimer);
+          debounceTimer = setTimeout(prettify, 800); // 800ms delay
+        }
+      });
+    };
+
+    // --- 2. CORE LOGIC ---
+    function updateMode() {
+      const lang = document.getElementById('languageSelect').value;
+      const mode = mimeTypes[lang] || 'text/plain';
+      editorIn.setOption("mode", mode);
+      editorOut.setOption("mode", mode);
+
+      // Show/Hide relevant converters
+      const conv = document.getElementById('converterSelect');
+      const jsonOpts = ['json2xml', 'json2yaml'];
+      // (Simplified logic: In production, dynamically hide options based on lang)
+    }
+
+    async function prettify() {
+      const code = editorIn.getValue();
+      if (!code.trim()) return;
+
+      setStatus('processing', 'Processing...');
+      const lang = document.getElementById('languageSelect').value;
+      const action = document.getElementById('converterSelect').value;
+
+      try {
+        const formData = new FormData();
+        // If code is huge, we should theoretically treat it as blob, 
+        // but for text editor content, stringify is fine.
+
+        const res = await fetch('/api/process', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            code: code,
+            language: lang,
+            action: action
+          })
+        });
+
+        const data = await res.json();
+
+        if (!data.success) {
+          throw new Error(data.error);
+        }
+
+        // Update Output
+        editorOut.setValue(data.result);
+
+        // If Diff Mode is active, update it
+        if (isDiffMode) initDiffView();
+
+        setStatus('success', `Done in ${data.time}s`);
+
+        // Show tips if available
+        if (data.tips) console.log(data.tips);
+
+      } catch (e) {
+        setStatus('error', e.message);
+        // Highlight error line if possible (requires parsing error msg)
+      }
+    }
+
+    // --- 3. FILE UPLOAD (Large Files) ---
+    function handleFileUpload(input) {
+      if (!input.files.length) return;
+      const file = input.files[0];
+
+      // 1MB Limit for Browser Editor
+      if (file.size > 1024 * 1024) {
+        if (confirm("File is large (>1MB). Process and download directly?")) {
+          uploadAndProcessFile(file);
+        }
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        editorIn.setValue(e.target.result);
+        setStatus('success', 'File loaded. Prettifying...');
+        prettify(); // Auto run
+      };
+      reader.readAsText(file);
+    }
+
+    async function uploadAndProcessFile(file) {
+      setStatus('processing', 'Uploading & Processing File...');
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('language', document.getElementById('languageSelect').value);
+      formData.append('action', document.getElementById('converterSelect').value);
+
+      try {
+        const res = await fetch('/api/upload', { method: 'POST', body: formData });
+        if (!res.ok) throw new Error("Processing failed");
+
+        // Trigger Download
+        const blob = await res.blob();
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = "prettified_" + file.name;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setStatus('success', 'File downloaded successfully.');
+      } catch (e) {
+        setStatus('error', e.message);
+      }
+    }
+
+    // --- 4. UTILITIES ---
+    function setStatus(type, msg) {
+      const bar = document.getElementById('statusBar');
+      const txt = document.getElementById('statusMsg');
+      bar.className = 'status-bar ' + (type === 'processing' ? 'idle' : type);
+      txt.textContent = (type === 'processing' ? '⏳ ' : type === 'error' ? '❌ ' : '✅ ') + msg;
+
+      // Reset to idle after 5s if success/error
+      if (type !== 'processing') {
+        setTimeout(() => { bar.className = 'status-bar idle'; txt.textContent = 'Ready'; }, 5000);
+      }
+    }
+
+    function toggleDiff() {
+      isDiffMode = !isDiffMode;
+      const container = document.getElementById('editorContainer');
+      const paneIn = document.getElementById('inputPane');
+      const paneOut = document.getElementById('outputPane');
+      const diffDiv = document.getElementById('diffView');
+
+      if (isDiffMode) {
+        container.classList.add('diff-mode');
+        paneIn.style.display = 'none';
+        paneOut.style.display = 'none';
+        diffDiv.style.display = 'block';
+        initDiffView();
+      } else {
+        container.classList.remove('diff-mode');
+        paneIn.style.display = 'flex';
+        paneOut.style.display = 'flex';
+        diffDiv.style.display = 'none';
+        diffDiv.innerHTML = ''; // Clean up
+      }
+    }
+
+    function initDiffView() {
+      const target = document.getElementById('diffView');
+      target.innerHTML = ''; // Clear prev
+      diffEditor = CodeMirror.MergeView(target, {
+        value: editorIn.getValue(),
+        origLeft: null,
+        orig: editorOut.getValue(),
+        lineNumbers: true,
+        mode: editorIn.getOption("mode"),
+        theme: "dracula",
+        highlightDifferences: true,
+        connect: "align",
+        collapseIdentical: false
+      });
+    }
+
+    function updateSize() {
+      const len = editorIn.getValue().length;
+      document.getElementById('inputSize').innerText = (len / 1024).toFixed(2) + ' KB';
+    }
+
+    function copyOutput() {
+      navigator.clipboard.writeText(editorOut.getValue());
+      setStatus('success', 'Copied to clipboard');
+    }
+
+    function downloadOutput() {
+      const blob = new Blob([editorOut.getValue()], { type: "text/plain" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "output." + (document.getElementById('languageSelect').value === 'python' ? 'py' : document.getElementById('languageSelect').value);
+      document.body.appendChild(a); a.click(); a.remove();
+    }
+  </script>
+
 </body>
+
 </html>
